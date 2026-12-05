@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TUSHIBE - Kula Poa Zanzibar</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#04121a">
+<style>
+*{box-sizing:border-box} body{font-family:system-ui;margin:0;background:#f4f6f8}
+.top{background:#04121a;color:#fff;padding:16px;text-align:center}
+.top b{font-size:20px} .top span{color:#facc15}
+.tabs{display:flex;background:#fff;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tabs button{flex:1;padding:13px 4px;border:none;background:#fff;font-weight:800;font-size:12px;cursor:pointer}
+.tabs button.active{background:#04121a;color:#fff}
+.wrap{max-width:600px;margin:auto;padding:12px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.btn{width:100%;padding:13px;border:none;border-radius:10px;font-weight:800;cursor:pointer;margin-top:8px;font-size:15px}
+.green{background:#00b894;color:#fff} .dark{background:#04121a;color:#fff} .yellow{background:#facc15}
+input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0}
+.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800}
+.ok{background:#e8fff5;color:#007a5e} .wait{background:#fff3cd;color:#856404}
+</style>
+</head>
+<body>
+<div class="top"><b>TUSHIBE</b> <span>• Kula Poa Zanzibar</span><br><small id="who">Karibu - Chagua jukumu lako</small></div>
+<div class="tabs">
+<button onclick="show('customer',this)" class="active">🛒 Mteja</button>
+<button onclick="show('rest',this)">🍳 Mgahawa</button>
+<button onclick="show('driver',this)">🛵 Dereva</button>
+<button onclick="show('admin',this)">🔑 Admin</button>
+</div>
+<div class="wrap" id="view"></div>
+<script>
+// === DATABASE YA KWELI - Inatumia LocalStorage sasa, Supabase baadaye ===
+let orders = JSON.parse(localStorage.getItem('tushibe_orders')||'[]');
+if(orders.length===0){ orders=[{id:'T-1001',items:'Pilau ya Nyama x1',rest:'Kula poa',customer:'Juma Juma',phone:'077XXXXXXX',addr:'Stone Town',total:7500,pay:'HaloPesa',pin:7968,status:'Imemalika',time:new Date().toLocaleString()}]; save(); }
+function save(){ localStorage.setItem('tushibe_orders', JSON.stringify(orders)); }
+let menu=[{name:'Pilau ya Nyama',price:7500,rest:'Kula poa'},{name:'Biriani ya Kuku',price:8500,rest:'Kula poa'},{name:'Mishkaki x3 + Chipsi',price:9000,rest:'Kula poa'},{name:'Urojo',price:5000,rest:'Kula poa'}];
+function show(p,btn){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+ if(btn) btn.classList.add('active');
+ let v=document.getElementById('view');
+ if(p==='customer'){
+  v.innerHTML=`<div class="card"><h3>🛒 Agiza Sasa</h3><label>Jina Lako</label><input id="cName" placeholder="Juma Juma"><label>Simu</label><input id="cPhone" placeholder="077..."><label>Mahali (Mtaa)</label><input id="cAddr" placeholder="Stone Town"><label>Chagua Chakula</label><select id="cFood">${menu.map((m,i)=>`<option value="${i}">${m.name} - ${m.price} TZS</option>`).join('')}</select><label>Lipa Kwa</label><select id="cPay"><option>M-Pesa</option><option>HaloPesa</option><option>Airtel Money</option><option>Cash</option></select><button class="btn green" onclick="placeOrder()">✅ AGIZA - NITALIPA</button><p><small>Ukibonyeza Agiza, utapewa PIN ya kumpa dereva. Malipo ya kweli ya M-Pesa yataunganishwa baada ya kupata API.</small></p></div><h3>Oda Zako</h3>`+orders.slice().reverse().map(o=>`<div class="card"><b>${o.id}</b> - ${o.items}<br>${o.rest} • ${o.total} TZS • ${o.pay}<br>Status: <span class="badge ok">${o.status}</span><br>PIN yako: <b>${o.pin}</b> - Usimpe mtu ila dereva akifika</div>`).join('');
+ }
+ if(p==='rest'){
+  v.innerHTML=`<h3>🍳 Mgahawa - Kula poa</h3>`+(orders.filter(o=>o.rest==='Kula poa').length===0?'<div class="card">Hakuna oda sasa</div>':orders.slice().reverse().map((o,i)=>{let idx=orders.indexOf(o);return `<div class="card"><b>${o.id}</b> - ${o.items}<br>Mteja: ${o.customer} - ${o.addr} - ${o.phone}<br>Malipo: ${o.total} TZS - ${o.pay}<br>Status: <b>${o.status}</b><br>${o.status==='Imelipwa'?`<button class="btn green" onclick="setStatus(${idx},'Inaandaliwa')">✅ KUBALI - ANZA KUANDAA</button>`:''}${o.status==='Inaandaliwa'?`<button class="btn yellow" onclick="setStatus(${idx},'Imetoka - Dereva Aje Achukue')">🍳 IMESHAANDALIWA</button>`:''}</div>`}).join(''));
+ }
+ if(p==='driver'){
+  v.innerHTML=`<h3>🛵 Dereva - Said Kassim</h3>`+orders.slice().reverse().map((o,i)=>{let idx=orders.indexOf(o);return `<div class="card"><b>${o.id}</b> - ${o.items}<br>Chukua: ${o.rest} → Peleka: ${o.customer} - ${o.addr}<br>Status: <b>${o.status}</b><br>${o.status==='Imetoka - Dereva Aje Achukue'?`<button class="btn green" onclick="setStatus(${idx},'Ninaipeleka')">✅ CHUKUA ODA HII</button>`:''}${o.status==='Ninaipeleka'?`<input id="pin${idx}" placeholder="Ingiza PIN ya mteja"><button class="btn dark" onclick="finish(${idx})">✅ NIMEMFIKISHIA</button>`:''}</div>`}).join('');
+ }
+ if(p==='admin'){
+  let total=orders.reduce((s,o)=>s+o.total,0); let comm=Math.round(total*0.25);
+  v.innerHTML=`<div class="card"><h3>🔑 SUPERADMIN - JUMA</h3><p><b>Total Orders: ${orders.length}</b><br>Total Sales: ${total.toLocaleString()} TZS<br>Kamisheni Yako (25%): <b>${comm.toLocaleString()} TZS</b></p><button class="btn dark" onclick="exportOrders()">📥 PAKUA RIPOTI (CSV)</button></div><h3>Oda Zote</h3>`+orders.slice().reverse().map(o=>`<div class="card"><b>${o.id}</b> - ${o.items}<br>${o.customer} - ${o.addr} - ${o.pay}<br>Status: ${o.status} - PIN ${o.pin} - ${o.time}</div>`).join('');
+ }
+}
+function placeOrder(){
+ let name=document.getElementById('cName').value||'Mteja'; let phone=document.getElementById('cPhone').value||''; let addr=document.getElementById('cAddr').value||'Stone Town'; let fi=document.getElementById('cFood').value; let pay=document.getElementById('cPay').value; let m=menu[fi]; let pin=Math.floor(1000+Math.random()*9000);
+ let o={id:'T-'+(1001+orders.length),items:m.name+' x1',rest:m.rest,customer:name,phone:phone,addr:addr,total:m.price,pay:pay,pin:pin,status:'Imelipwa',time:new Date().toLocaleString()};
+ orders.push(o); save(); alert('Oda Imepokelewa! '+o.id+' - PIN yako ni '+pin+'. Impe dereva akifika.'); show('customer');
+}
+function setStatus(i,s){ orders[i].status=s; save(); show('rest'); show('driver'); show('admin'); alert('Status imebadilika: '+s); show('rest'); }
+function finish(i){ let v=document.getElementById('pin'+i).value; if(v==orders[i].pin){ orders[i].status='Imemalika'; save(); alert('PIN Sahihi! Oda Imemalika.'); show('driver'); } else alert('PIN Sio Sahihi!'); }
+function exportOrders(){ let csv='ID,Items,Customer,Total,Pay,Status,PIN\n'+orders.map(o=>`${o.id},${o.items},${o.customer},${o.total},${o.pay},${o.status},${o.pin}`).join('\n'); let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='tushibe-ripoti.csv'; a.click(); }
+show('customer');
+// PWA - Install
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+</script>
+</body>
+</html>
