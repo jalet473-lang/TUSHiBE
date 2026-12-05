@@ -1,0 +1,9 @@
+{
+  "name": "TUSHIBE - Kula Poa Zanzibar",
+  "short_name": "TUSHIBE",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#04121a",
+  "theme_color": "#04121a",
+  "icons": [{ "src": "https://cdn-icons-png.flaticon.com/512/3075/3075977.png", "sizes": "512x512", "type": "image/png" }]
+}
