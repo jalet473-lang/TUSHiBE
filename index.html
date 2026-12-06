@@ -3,23 +3,17 @@
 <nav id="tabs"><button onclick="show('customer')" id="t-customer" class="on">🛒 Mteja</button><button onclick="show('mgahawa')" id="t-mgahawa">🍳 Mgahawa</button><button onclick="show('dereva')" id="t-dereva">🛵 Dereva</button><button onclick="show('admin')" id="t-admin">👑 Admin</button></nav>
 <div id="view"></div>
 <script>
+const SUPABASE_URL="https://vffuifswxjwzhrlsuom.supabase.co";
 const MGAHAWA_PHONE="255773316861";
 const SUPABASE_KEY="sb_publishable_T1YbjmkCMRK4VW4iXKHNdg_KS-B3s0V";
 let orders=[]; let cart=[]; let view='customer';
 const menu=[{n:"Pilau ya Nyama",p:7500,img:"https://images.unsplash.com/photo-1512058564366-18510be2db19?w=200"},{n:"Urojo",p:5000,img:"https://images.unsplash.com/photo-1547592180-85f173990554?w=200"},{n:"Mishkaki 5",p:6000,img:"https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=200"},{n:"Biriani Kuku",p:9000,img:"https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=200"}];
-async function loadOrders(){
-  try{let r=await fetch(SUPABASE_URL+"/rest/v1/orders?select=*&order=created_at.asc",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
-  orders=await r.json();}catch(e){console.log(e)}
-  render();
-}
-async function saveCloud(o){await fetch(SUPABASE_URL+"/rest/v1/orders",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify(o)}); loadOrders();}
-async function updateCloud(id,s){await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+id,{method:"PATCH",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({status:s})}); loadOrders();}
-function show(v){view=v; document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on')); document.getElementById('t-'+v).classList.add('on'); render();}
+async function loadOrders(){try{let r=await fetch(SUPABASE_URL+"/rest/v1/orders?select=*&order=created_at.asc",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});orders=await r.json();}catch(e){}render();}
+async function saveCloud(o){await fetch(SUPABASE_URL+"/rest/v1/orders",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify(o)});loadOrders();}
+async function updateCloud(id,s){await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+id,{method:"PATCH",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({status:s})});loadOrders();}
+function show(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));document.getElementById('t-'+v).classList.add('on');render();}
 function render(){
-  let v=document.getElementById('view');
-  if(view=='customer'){
-    let total=cart.reduce((a,b)=>a+b.p,0);
-    v.innerHTML='<div class="card"><b>🍽️ Menu - Kula Poa</b><div class="small">Oda huenda live kwa Mgahawa</div></div>'+menu.map((m,i)=>`<div class="card food"><img src="${m.img}"><div style="flex:1"><b>${m.n}</b><div>${m.p.toLocaleString()} TZS</div></div><button class="btn2 green" onclick="cart.push(menu[${i}]);render()">+ Ongeza</button></div>`).join('')+`<div class="card"><b>🛒 Kikapu: ${cart.length} vitu - ${total.toLocaleString()} TZS</b><div class="small">${cart.map(c=>c.n).join(', ')||'Bado huchagui'}</div><input id="cname" placeholder="Jina lako"><input id="cphone" placeholder="Simu 07xx"><input id="caddr" placeholder="Mahali - mfano Stone Town"><select id="cpay"><option>M-Pesa</option><option>Tigo Pesa</option><option>Cash</option></select><button class="btn" onclick="placeOrder()">🚀 AGIZA SASA</button></div><div class="card"><b>📦 Oda Zangu</b><div class="small">Zinajipakia zenyewe kila sekunde 5</div>${orders.slice(-3).reverse().map(o=>`<div style="border-top:1px solid #eee;padding:8px 0"><b>${o.id}</b> - ${o.items}<br>${o.total} TZS - <b>${o.status}</b></div>`).join('')||'Hakuna oda bado'}</div>`;
-  }
-  if(view=='mgahawa'){
-    v.innerHTML='<div class="card"><b>🍳 Oda za Kula Poa - LIVE</b><div class="small">Zinakuja moja kwa moja kutoka kwa wateja</div></div>'+(orders.length?orders.slice().reverse().map((o,i)=>{let idx=orders.indexOf(o);return `<div class="card"><b>${o.id}</b> - ${o.customer} - ${o.phone}<br>${o.items}<br>${o.addr} - ${o.total} TZS - <b>${o.status}</b><br><button class="btn2" onclick="updateCloud('${o.id}','Inaandaliwa')">Inaandaliwa</button><button class="btn2 green" onclick="updateCloud('${o.id}','Tayari')">Tayari ✅</button></div>`}).join(''):'<div class="c
+let v=document.getElementById('view');
+if(view=='customer'){let total=cart.reduce((a,b)=>a+b.p,0);v.innerHTML='<div class="card"><b>🍽️ Menu - Kula Poa</b><div class="small">Oda huenda live + WhatsApp kwa Mgahawa</div></div>'+menu.map((m,i)=>`<div class="card food"><img src="${m.img}"><div style="flex:1"><b>${m.n}</b><div>${m.p.toLocaleString()} TZS</div></div><button class="btn2 green" onclick="cart.push(menu[${i}]);render()">+ Ongeza</button></div>`).join('')+`<div class="card"><b>🛒 Kikapu: ${cart.length} vitu - ${total.toLocaleString()} TZS</b><div class="small">${cart.map(c=>c.n).join(', ')||'Bado huchagui'}</div><input id="cname" placeholder="Jina lako"><input id="cphone" placeholder="Simu 07xx"><input id="caddr" placeholder="Mahali - mfano Stone Town"><select id="cpay"><option>M-Pesa</option><option>Tigo Pesa</option><option>Cash</option></select><button class="btn" onclick="placeOrder()">🚀 AGIZA SASA</button></div><div class="card"><b>📦 Oda Zangu</b>${orders.slice(-3).reverse().map(o=>`<div style="border-top:1px solid #eee;padding:8px 0"><b>${o.id}</b> - ${o.items}<br>${o.total} TZS - <b>${o.status}</b></div>`).join('')||'Hakuna oda bado'}</div>`;}
+if(view=='mgahawa'){v.innerHTML='<div class="card"><b>🍳 Oda za Kula Poa - LIVE</b></div>'+(orders.length?orders.slice().reverse().map(o=>`<div class="card"><b>${o.id}</b> - ${o.customer} - ${o.phone}<br>${o.items}<br>${o.addr} - ${o.total} TZS - <b>${o.status}</b><br><button class="btn2" onclick="updateCloud('${o.id}','Inaandaliwa')">Inaandaliwa</button><button class="btn2 green" onclick="updateCloud('${o.id}','Tayari')">Tayari ✅</button></div>`).join(''):'<div class="card">Hakuna oda bado</div>');}
+if(view=='dereva'){v.innerHTML='<div class="card"><b>🛵 Oda za Kupeleka</b></div>'+(orders.filter(o=>o.status=='Tayari'||o.status=='Njia
